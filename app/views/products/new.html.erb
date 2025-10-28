@@ -1,0 +1,329 @@
+<div style="margin-bottom: 1rem;">
+  <%= link_to "← Back to Products", products_path, style: "color: #2563eb; text-decoration: none; font-weight: bold;" %>
+</div>
+
+<h1>New Product</h1>
+
+<%= form_with model: @product, local: true, multipart: true do |form| %>
+  <% if @product.errors.any? %>
+    <div style="color: red;">
+      <h2><%= pluralize(@product.errors.count, "error") %> prohibited this product from being saved:</h2>
+
+      <ul>
+        <% @product.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div style="margin-bottom: 1rem;">
+    <%= form.label :title, style: "display: block; margin-bottom: 0.5rem; font-weight: bold;" %>
+    <%= form.text_field :title, style: "width: 100%; max-width: 500px; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;" %>
+  </div>
+
+  <div style="margin-bottom: 1rem;">
+    <%= form.label :description, style: "display: block; margin-bottom: 0.5rem; font-weight: bold;" %>
+    <%= form.text_area :description, rows: 6, style: "width: 100%; max-width: 500px; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;" %>
+  </div>
+
+<div style="margin-bottom: 1rem;">
+  <%= form.label :image, style: "display: block; margin-bottom: 0.5rem; font-weight: bold;" %>
+  <%= form.file_field :image, id: "product_image_input", style: "padding: 0.5rem;", accept: "image/*" %>
+</div>
+
+<div id="area-selector-container" style="margin-top: 1.5rem; display: none;">
+  <h3 style="margin-bottom: 1rem;">Select Customizable Areas</h3>
+  <div style="margin-bottom: 0.5rem;">
+    <button type="button" id="add-area-btn" style="background: #10b981; color: white; padding: 0.5rem 1rem; border: none; border-radius: 4px; cursor: pointer; margin-right: 0.5rem;">Add Area</button>
+    <button type="button" id="finish-area-btn" style="background: #0ea5e9; color: white; padding: 0.5rem 1rem; border: none; border-radius: 4px; cursor: pointer; margin-right: 0.5rem;" disabled>Finish Area</button>
+    <button type="button" id="clear-areas-btn" style="background: #ef4444; color: white; padding: 0.5rem 1rem; border: none; border-radius: 4px; cursor: pointer;">Clear All Areas</button>
+    <p style="color: #666; font-size: 0.9rem; margin-top: 0.5rem;">Click "Add Area" then draw rectangles on the image to mark customizable color regions.</p>
+  </div>
+  <canvas id="area-selector-canvas" width="600" height="600" style="border:1px solid #ccc; max-width: 100%;"></canvas>
+  <div id="areas-list" style="margin-top: 1rem;"></div>
+  <%= form.hidden_field :customizable_areas, id: "customizable_areas_input", value: "[]" %>
+</div>
+
+  <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+    <%= form.submit "Create Product", style: "background: #2563eb; color: white; padding: 0.5rem 1rem; border: none; border-radius: 4px; cursor: pointer;" %>
+    <%= link_to "Cancel", products_path, style: "background: #6b7280; color: white; padding: 0.5rem 1rem; text-decoration: none; border-radius: 4px; display: inline-block;" %>
+  </div>
+<% end %>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+<script>
+  (function() {
+    const imageInput = document.getElementById('product_image_input');
+    const container = document.getElementById('area-selector-container');
+    const canvas = new fabric.Canvas('area-selector-canvas', { preserveObjectStacking: true });
+    const customizableAreasInput = document.getElementById('customizable_areas_input');
+    
+    // Initialize with empty array
+    customizableAreasInput.value = '[]';
+    
+    let isDrawing = false; // legacy rect mode (unused)
+    let isPolygonMode = false;
+    let currentPolygonPoints = [];
+    let currentTempDotCircles = [];
+    let isDragging = false;
+    let currentRect = null;
+    let startX = 0;
+    let startY = 0;
+    let originalImageWidth = 0;
+    let originalImageHeight = 0;
+    let bgScale = 1; // scale actually used for background image
+    let areaCounter = 0;
+
+    function updateCustomizableAreas() {
+      const bgImg = canvas.backgroundImage;
+      if (!bgImg || originalImageWidth === 0) {
+        console.log('No background image or dimensions not loaded');
+        customizableAreasInput.value = '[]';
+        updateAreasList([]);
+        return;
+      }
+      
+      // Use the exact background scale used when image was loaded
+      const scale = bgScale || 1;
+      
+      // Collect named shapes (polygons and rects) and convert to original image coordinates
+      const areas = canvas.getObjects().filter(obj => obj.name).map(function(obj, index) {
+        if (obj.type === 'polygon') {
+          const bounds = obj.getBoundingRect();
+          const points = obj.points.map(p => ({ x: Math.round(p.x / scale), y: Math.round(p.y / scale) }));
+          return {
+            name: obj.name || `Area ${index + 1}`,
+            type: 'polygon',
+            x: Math.round(bounds.left / scale),
+            y: Math.round(bounds.top / scale),
+            width: Math.round(bounds.width / scale),
+            height: Math.round(bounds.height / scale),
+            points: points
+          };
+        } else if (obj.type === 'rect') {
+          return {
+            name: obj.name || `Area ${index + 1}`,
+            type: 'rect',
+            x: Math.round(obj.left / scale),
+            y: Math.round(obj.top / scale),
+            width: Math.round(obj.width / scale),
+            height: Math.round(obj.height / scale)
+          };
+        } else {
+          const b = obj.getBoundingRect();
+          return {
+            name: obj.name || `Area ${index + 1}`,
+            type: obj.type,
+            x: Math.round(b.left / scale),
+            y: Math.round(b.top / scale),
+            width: Math.round(b.width / scale),
+            height: Math.round(b.height / scale)
+          };
+        }
+      });
+      
+      customizableAreasInput.value = JSON.stringify(areas);
+      
+      // Update the areas list UI
+      updateAreasList(areas);
+      
+      console.log('Original image size:', originalImageWidth, 'x', originalImageHeight);
+      console.log('Scale:', scale);
+      console.log('Customizable areas (in original image coordinates):', areas);
+    }
+
+    function updateAreasList(areas) {
+      const areasList = document.getElementById('areas-list');
+      areasList.innerHTML = '';
+      
+      if (areas.length === 0) {
+        return;
+      }
+      
+      const title = document.createElement('h4');
+      title.textContent = 'Customizable Areas:';
+      title.style.marginBottom = '0.5rem';
+      areasList.appendChild(title);
+      
+      areas.forEach((area, index) => {
+        const areaDiv = document.createElement('div');
+        areaDiv.style.display = 'flex';
+        areaDiv.style.alignItems = 'center';
+        areaDiv.style.marginBottom = '0.5rem';
+        areaDiv.innerHTML = `
+          <input type="text" class="area-name-input" data-index="${index}" value="${area.name}" placeholder="Enter area name" 
+                 style="flex: 1; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
+          <span style="margin: 0 1rem; color: #666;">Size: ${area.width} x ${area.height}</span>
+          <button type="button" class="remove-area-btn" data-index="${index}" 
+                  style="background: #ef4444; color: white; padding: 0.5rem; border: none; border-radius: 4px; cursor: pointer;">Remove</button>
+        `;
+        areasList.appendChild(areaDiv);
+      });
+      
+      // Add event listeners
+      document.querySelectorAll('.area-name-input').forEach(input => {
+        input.addEventListener('change', function() {
+          const index = parseInt(this.dataset.index);
+          const namedObjects = canvas.getObjects().filter(o => o.name);
+          if (namedObjects[index]) {
+            namedObjects[index].name = this.value;
+            updateCustomizableAreas();
+          }
+        });
+      });
+      
+      document.querySelectorAll('.remove-area-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const index = parseInt(this.dataset.index);
+          const namedObjects = canvas.getObjects().filter(o => o.name);
+          if (namedObjects[index]) {
+            canvas.remove(namedObjects[index]);
+            canvas.renderAll();
+            updateCustomizableAreas();
+          }
+        });
+      });
+    }
+
+    canvas.on('mouse:down', function(options) {
+      const pointer = canvas.getPointer(options.e);
+      if (isPolygonMode && !options.target) {
+        // Add a point
+        currentPolygonPoints.push({ x: pointer.x, y: pointer.y });
+        const dot = new fabric.Circle({ left: pointer.x - 3, top: pointer.y - 3, radius: 3, fill: '#2563eb', selectable: false, evented: false });
+        currentTempDotCircles.push(dot);
+        canvas.add(dot);
+        canvas.renderAll();
+      }
+    });
+
+    canvas.on('mouse:move', function(options) {
+      if (isDragging && currentRect) {
+        const pointer = canvas.getPointer(options.e);
+        const width = Math.abs(pointer.x - startX);
+        const height = Math.abs(pointer.y - startY);
+        const left = Math.min(pointer.x, startX);
+        const top = Math.min(pointer.y, startY);
+        
+        currentRect.set({ 
+          left: left, 
+          top: top, 
+          width: width, 
+          height: height 
+        });
+        canvas.renderAll();
+      }
+    });
+
+    canvas.on('mouse:up', function(options) {
+      if (isDragging) {
+        isDragging = false;
+        updateCustomizableAreas();
+      }
+    });
+
+    canvas.on('object:modified', function() {
+      updateCustomizableAreas();
+    });
+
+    canvas.on('selection:created', function() {
+      isDrawing = false;
+      document.getElementById('add-area-btn').textContent = 'Add Area';
+      canvas.defaultCursor = 'default';
+    });
+
+    canvas.on('path:created', function() {
+      isDrawing = false;
+      document.getElementById('add-area-btn').textContent = 'Add Area';
+      canvas.defaultCursor = 'default';
+    });
+
+    document.getElementById('add-area-btn').addEventListener('click', function() {
+      // Toggle polygon click mode
+      isPolygonMode = !isPolygonMode;
+      currentPolygonPoints = [];
+      currentTempDotCircles.forEach(c => canvas.remove(c));
+      currentTempDotCircles = [];
+      if (isPolygonMode) {
+        this.textContent = 'Click to add points';
+        document.getElementById('finish-area-btn').disabled = false;
+        canvas.defaultCursor = 'crosshair';
+      } else {
+        this.textContent = 'Add Area';
+        document.getElementById('finish-area-btn').disabled = true;
+        canvas.defaultCursor = 'default';
+      }
+    });
+
+    document.getElementById('clear-areas-btn').addEventListener('click', function() {
+      const named = canvas.getObjects().filter(o => o.name);
+      named.forEach(function(obj) { canvas.remove(obj); });
+      canvas.renderAll();
+      updateCustomizableAreas();
+      const areasList = document.getElementById('areas-list');
+      areasList.innerHTML = '';
+    });
+
+    canvas.on('object:removed', function() {
+      updateCustomizableAreas();
+    });
+
+    // Finish polygon creation
+    document.getElementById('finish-area-btn').addEventListener('click', function() {
+      if (!isPolygonMode || currentPolygonPoints.length < 3) return;
+      // Create polygon at once
+      areaCounter++;
+      const polygon = new fabric.Polygon(currentPolygonPoints, {
+        fill: 'rgba(59, 130, 246, 0.3)',
+        stroke: '#3b82f6',
+        strokeWidth: 2,
+        selectable: true,
+        objectCaching: false,
+        name: `Area ${areaCounter}`
+      });
+      canvas.add(polygon);
+      currentTempDotCircles.forEach(c => canvas.remove(c));
+      currentTempDotCircles = [];
+      currentPolygonPoints = [];
+      isPolygonMode = false;
+      document.getElementById('add-area-btn').textContent = 'Add Area';
+      this.disabled = true;
+      canvas.defaultCursor = 'default';
+      canvas.renderAll();
+      updateCustomizableAreas();
+    });
+
+    imageInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+          // Load image to get natural dimensions
+          const tempImg = new Image();
+          tempImg.onload = function() {
+            originalImageWidth = this.naturalWidth;
+            originalImageHeight = this.naturalHeight;
+            console.log('Image natural size:', originalImageWidth, 'x', originalImageHeight);
+            
+            // Now load in fabric
+            fabric.Image.fromURL(event.target.result, function(img) {
+            bgScale = Math.min(canvas.width / originalImageWidth, canvas.height / originalImageHeight);
+            img.set({ selectable: false });
+            img.scaleToWidth(originalImageWidth * bgScale);
+              canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas), {
+                originX: 'left',
+                originY: 'top'
+              });
+              canvas.renderAll();
+              container.style.display = 'block';
+            }, { crossOrigin: 'anonymous' });
+          };
+          tempImg.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  })();
+</script>
+

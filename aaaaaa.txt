@@ -1,0 +1,83 @@
+
+Custom CPOD Dropshipping App
+OVERVIEW
+To create a comprehensive Shopify App that automates the entire Print-on-Demand process for CPOD, handling product publishing, custom design, order fulfillment, and automated payment/profit transfer between CPOD and connected Dropshippers.
+PROJECT MAIN GOALS
+Replace Inkybay with our own built-in design editor.
+Allow other Shopify merchants (called CPOD Dropshippers) to sell CPOD products
+directly from their own stores.
+Allow both merchants and their customers to design and order custom products online.
+Automatically send print-ready files and order details to our main CPOD store for
+fulfillment.
+Automate inventory sync, payments, and profit margins between stores.
+TECHNOLOGIES
+FrontEnd:
+	 HTML, CSS, TailwindCSS,  JavaScript, Fabric.js (for editor), Shopify App Bridge (Embedded in Rails Views), Shopify Polaris. 	
+BackEnd:
+	Ruby on Rails (API Mode), PostgreSQL, Sidekiq (for background jobs), Vips/ImageMagick (for file generation).
+Integrations:
+	 Shopify API/Webhooks, Stripe Connect.
+
+Agile Development Summary
+We will break the total 18-20-weeks project into nine or ten consecutive 2-week Sprints of development, followed by a dedicated 2-week final Release Phase.
+The overarching goal is to hit a critical milestone, the Monetizable MVP, by the end of Sprint 6 (Week 12). This MVP will be the first version of the application capable of handling a live customer order from start to finish, including:
+Project Setup: Setup project for CPOD app.
+Product Sync: Importing a test product from CPOD to a Dropshipper's store.
+Basic Customization: Allowing a customer to add simple text/art to the product.
+Printing Methods: Successfully implement printing methods for CPOD
+Automated Payment: Successfully charging the Dropshipper for the CPOD Base Cost.
+Fulfillment Sync: Pushing the tracking number back to the Shopify store.
+MILESTONES
+Sprint 1
+Project Setup:
+Setup boiler plate for CPOD app.
+Integrate Tailwind CSS for styling.
+Integrate Shopify store with CPOD app.
+Database configurations (Create tables and associations).
+Sprint 2
+Product Sync:
+Import products from Shopify into the CPOD app, as per store.
+Authenticate Shopify merchants.
+Apply stylings and show merchants products.
+Sprint 3
+Basic Customization:
+Start building customization tool, (As its main and time taking feature we can split it into 2 parts basic and finalized).
+In Basic we can build customization tool that will allow user (client)
+Add text
+Change colors
+Add images, logos
+Change text font
+Change font size
+Change text color
+Change text size
+Rotate text
+Products will have prebuilt colors and designs.
+Apply design modes
+Pre-Designed Mode (Designed by shopify merchent)
+Custom-Design Mode (Designed by customer)
+
+Sprint 4
+Printing Methods:
+Work on printing methods:
+DFT (Direct to Film)
+DTG (Direct to Garment)
+Embroidery
+With their unique requirements.
+Create Print ready files.
+Sprint 5
+Automated Payment:
+Add business logics for price for:
+Pre-Designed Mode
+Custom-Design Mode
+Integrate payment gateway (Stripe).
+Apply payment and profit flow.
+Show active, overdue, completed orders.
+Show billing logs. 
+
+Sprint 6
+Fulfillment Sync:
+Tracking number and status updates sync automatically back to the Dropshipper’s store.
+
+By focusing on this core end-to-end flow first, we ensure the most critical business objectives (payment and fulfillment) are validated early, allowing subsequent sprints to focus on advanced features like DTF/Embroidery complexity and editor polish. This guarantees continuous progress and flexibility to adjust priorities based on your feedback.
+
+This is the basic estimate of the CPOD app missing features will be handled in remaining sprints.

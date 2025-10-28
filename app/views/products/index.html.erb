@@ -1,0 +1,42 @@
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+  <h1 style="font-size: 1.5rem; font-weight: bold;">
+    Available Products
+  </h1>
+  <%= link_to "New Product", new_product_path, 
+              style: "display:inline-block; padding:0.5rem 1rem; background:#10b981; color:white; border-radius:4px; text-decoration:none; font-weight:bold;" %>
+</div>
+
+<% if @products.any? %>
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.5rem;">
+    <% @products.each do |product| %>
+      <div style="border: 1px solid #ddd; border-radius: 8px; padding: 1rem; text-align: center;">
+        <% if product.image.attached? %>
+          <%= image_tag product.image.variant(resize_to_limit: [200, 200]), style: "margin-bottom: 0.5rem;" %>
+        <% else %>
+          <div style="height:200px; display:flex; align-items:center; justify-content:center; background:#f8f8f8;">
+            <span>No image</span>
+          </div>
+        <% end %>
+
+        <h3 style="font-size: 1.1rem; margin-top: 0.5rem;">
+          <%= product.title %>
+        </h3>
+        <p style="font-size: 0.9rem; color: #555;">
+          <%= truncate(product.description, length: 60) %>
+        </p>
+
+        <div style="display: flex; gap: 0.5rem; margin-top:0.5rem; justify-content: center; flex-wrap: wrap;">
+          <%= link_to "Customize", product_path(product),
+                      style: "display:inline-block; padding:0.4rem 0.8rem; background:#2563eb; color:white; border-radius:4px; text-decoration:none;" %>
+          <%= link_to "Edit", edit_product_path(product),
+                      style: "display:inline-block; padding:0.4rem 0.8rem; background:#f59e0b; color:white; border-radius:4px; text-decoration:none;" %>
+          <%= button_to "Delete", product_path(product), method: :delete,
+                      data: { confirm: "Are you sure you want to delete this product?" },
+                      style: "display:inline-block; padding:0.4rem 0.8rem; background:#ef4444; color:white; border-radius:4px; text-decoration:none;" %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <p>No products found. Create one in Rails console or seeds.rb.</p>
+<% end %>
